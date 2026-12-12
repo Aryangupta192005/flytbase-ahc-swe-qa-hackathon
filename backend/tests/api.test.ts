@@ -88,3 +88,68 @@ describe('socket', () => {
     late.close();
   });
 });
+
+describe('incident API', () => {
+  it('supports the complete incident lifecycle over HTTP', async () => {
+    const created = await request(app.app)
+      .post('/api/incidents')
+      .send({
+        title: 'Drone emergency',
+        userId: 'pilot-1',
+        displayName: 'Pilot One',
+      });
+
+    expect(created.status).toBe(200);
+    expect(created.body.incident.title).toBe('Drone emergency');
+
+    const id = created.body.incident.id;
+
+    const joined = await request(app.app)
+      .post(`/api/incidents/${id}/join`)
+      .send({ userId: 'operator-1', displayName: 'Operator One' });
+
+    expect(joined.status).toBe(200);
+    expect(joined.body.incident.participants).toHaveLength(2);
+
+    const chat = await request(app.app)
+      .post(`/api/incidents/${id}/chat`)
+      .send({
+        userId: 'operator-1',
+        displayName: 'Operator One',
+        message: 'Drone battery is low',
+      });
+
+    expect(chat.status).toBe(200);
+    expect(chat.body.incident.chat[0].message).toBe('Drone battery is low');
+
+    const observation = await request(app.app)
+      .post(`/api/incidents/${id}/observations`)
+      .send({
+        userId: 'pilot-1',
+        displayName: 'Pilot One',
+        text: 'Possible landing area identified',
+        latitude: 21.2514,
+        longitude: 81.6296,
+      });
+
+    expect(observation.status).toBe(200);
+    expect(observation.body.incident.observations[0].latitude).toBe(21.2514);
+
+    const unauthorized = await request(app.app)
+      .post(`/api/incidents/${id}/end`)
+      .send({ userId: 'operator-1' });
+
+    expect(unauthorized.status).toBe(400);
+
+    const ended = await request(app.app)
+      .post(`/api/incidents/${id}/end`)
+      .send({ userId: 'pilot-1' });
+
+    expect(ended.status).toBe(200);
+    expect(ended.body.incident.status).toBe('ended');
+
+    const fetched = await request(app.app).get(`/api/incidents/${id}`);
+    expect(fetched.status).toBe(200);
+    expect(fetched.body.incident.status).toBe('ended');
+  });
+});
