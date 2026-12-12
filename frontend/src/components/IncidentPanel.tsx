@@ -114,11 +114,11 @@ export function IncidentPanel() {
     try {
       const result = await apiFetch<{ incident: Incident }>('/api/incidents', {
         method: 'POST',
-        body: JSON.stringify({
+        body: {
           title,
           userId,
           displayName: name,
-        }),
+        },
       });
 
       setTitle('');
@@ -140,7 +140,7 @@ export function IncidentPanel() {
         `/api/incidents/${incident.id}/join`,
         {
           method: 'POST',
-          body: JSON.stringify({ userId, displayName: name }),
+          body: { userId, displayName: name },
         },
       );
 
@@ -161,7 +161,7 @@ export function IncidentPanel() {
     try {
       await apiFetch(`/api/incidents/${active.id}/leave`, {
         method: 'POST',
-        body: JSON.stringify({ userId }),
+        body: { userId },
       });
 
       socketClient.emit('incident:leave', {
@@ -183,7 +183,7 @@ export function IncidentPanel() {
         `/api/incidents/${active.id}/end`,
         {
           method: 'POST',
-          body: JSON.stringify({ userId }),
+          body: { userId },
         },
       );
 
@@ -205,11 +205,11 @@ export function IncidentPanel() {
         `/api/incidents/${active.id}/chat`,
         {
           method: 'POST',
-          body: JSON.stringify({
+          body: {
             userId,
             displayName: name,
             message,
-          }),
+          },
         },
       );
 
@@ -228,11 +228,11 @@ export function IncidentPanel() {
         `/api/incidents/${active.id}/observations`,
         {
           method: 'POST',
-          body: JSON.stringify({
+          body: {
             userId,
             displayName: name,
             text: observation,
-          }),
+          },
         },
       );
 
